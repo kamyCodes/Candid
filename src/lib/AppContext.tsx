@@ -23,6 +23,7 @@ interface AppContextType {
   moveCandidate: (id: string, newStage: Stage) => void;
   addNote: (candidateId: string, content: string, author: string) => void;
   updateRating: (candidateId: string, rating: number) => void;
+  addCandidates: (candidates: Omit<Candidate, 'id' | 'notes' | 'createdAt' | 'updatedAt'>[], source: 'CV' | 'bulk import') => number;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -153,6 +154,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [candidates, setCandidates, addLogEntry]
   );
 
+  const addCandidates = useCallback(
+    (candidateData: Omit<Candidate, 'id' | 'notes' | 'createdAt' | 'updatedAt'>[], source: 'CV' | 'bulk import') => {
+      const now = new Date().toISOString();
+      const created = candidateData.map((data) => ({
+        ...data,
+        id: uid(),
+        notes: [],
+        createdAt: now,
+        updatedAt: now,
+      }));
+      setCandidates((prev) => [...prev, ...created]);
+      created.forEach((candidate) => {
+        addLogEntry(candidate.id, candidate.name, 'Created', `Added to pipeline as ${candidate.stage} via ${source}`);
+      });
+      return created.length;
+    },
+    [setCandidates, addLogEntry]
+  );
+
   return (
     <AppContext.Provider
       value={{
@@ -166,6 +186,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         moveCandidate,
         addNote,
         updateRating,
+        addCandidates,
       }}
     >
       {children}

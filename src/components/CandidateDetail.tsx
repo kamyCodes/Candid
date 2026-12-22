@@ -232,6 +232,17 @@ export default function CandidateDetail({ candidateId, onClose, onEdit }: Candid
               <InfoRow icon="arrow-right" label="Stage" value={STAGE_LABELS[candidate.stage]} />
               <InfoRow icon="calendar" label="Added" value={new Date(candidate.createdAt).toLocaleDateString()} />
               <InfoRow icon="clock" label="Last touch" value={new Date(candidate.updatedAt).toLocaleDateString()} />
+              {candidate.skills && candidate.skills.length > 0 && (
+                <div className="flex items-start gap-3.5">
+                  <div className="w-9 h-9 rounded-lg bg-canvas border border-line flex items-center justify-center shrink-0">
+                    <Icon name="check" className="w-4 h-4 text-muted" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] uppercase tracking-[0.08em] text-muted">Skills</p>
+                    <p className="text-sm text-ink">{candidate.skills.join(', ')}</p>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

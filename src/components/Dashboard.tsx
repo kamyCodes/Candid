@@ -12,6 +12,9 @@ import StatsBar from './StatsBar';
 import Toast from './Toast';
 import EmptyState from './EmptyState';
 import Icon, { IconName } from './Icon';
+import CVScreenModal from './CVScreenModal';
+import ImportModal from './ImportModal';
+import { candidatesToCSV } from '@/lib/importCandidates';
 
 export type ViewMode = 'pipeline' | 'list';
 type Tab = 'dashboard' | 'activity';
@@ -28,6 +31,8 @@ export default function Dashboard() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [showCVModal, setShowCVModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
 
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab);
@@ -38,6 +43,15 @@ export default function Dashboard() {
   const clearFilters = () => {
     setSearchQuery('');
     setStageFilter('all');
+  };
+  const exportCandidates = () => {
+    const blob = new Blob([candidatesToCSV(candidates)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'candid-pipeline.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
   };
 
   const isBoardView = activeTab === 'dashboard' && viewMode === 'pipeline';
@@ -99,14 +113,19 @@ export default function Dashboard() {
             </div>
 
             {activeTab === 'dashboard' && (
-              <button
-                onClick={openAddModal}
-                className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-accent text-white rounded-lg font-medium text-sm hover:bg-accent-deep active:translate-y-px transition-colors"
-              >
-                <Icon name="plus" className="w-4 h-4" />
-                <span className="hidden min-[420px]:inline">Add candidate</span>
-                <span className="min-[420px]:hidden">Add</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button onClick={exportCandidates} className="hidden sm:inline-flex px-3 py-2 text-sm border border-line rounded-lg hover:bg-canvas">Export CSV</button>
+                <button onClick={() => setShowImportModal(true)} className="hidden md:inline-flex px-3 py-2 text-sm border border-line rounded-lg hover:bg-canvas">Bulk import</button>
+                <button onClick={() => setShowCVModal(true)} className="hidden lg:inline-flex px-3 py-2 text-sm border border-line rounded-lg hover:bg-canvas">Screen CVs</button>
+                <button
+                  onClick={openAddModal}
+                  className="shrink-0 flex items-center gap-1.5 px-3.5 py-2 bg-accent text-white rounded-lg font-medium text-sm hover:bg-accent-deep active:translate-y-px transition-colors"
+                >
+                  <Icon name="plus" className="w-4 h-4" />
+                  <span className="hidden min-[420px]:inline">Add candidate</span>
+                  <span className="min-[420px]:hidden">Add</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -229,6 +248,18 @@ export default function Dashboard() {
 
       {/* Toast */}
       {toastMessage && <Toast message={toastMessage} onClose={() => setToastMessage(null)} />}
+      {showCVModal && (
+        <CVScreenModal
+          onClose={() => setShowCVModal(false)}
+          onImported={(count) => { setShowCVModal(false); setToastMessage(`${count} CV candidate${count === 1 ? '' : 's'} added`); }}
+        />
+      )}
+      {showImportModal && (
+        <ImportModal
+          onClose={() => setShowImportModal(false)}
+          onImported={(count) => { setShowImportModal(false); setToastMessage(`${count} candidate${count === 1 ? '' : 's'} imported`); }}
+        />
+      )}
     </div>
   );
 }

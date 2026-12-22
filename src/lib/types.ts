@@ -62,6 +62,7 @@ export interface Candidate {
   source: CandidateSource | '';
   linkedIn: string;
   notes: Note[];
+  skills?: string[];
   createdAt: string;
   updatedAt: string;
 }

@@ -5,11 +5,11 @@
 <h1 align="center">Candid</h1>
 
 <p align="center">
-  <em>A local first hiring pipeline. Every candidate, note, and rating stays in your browser.</em>
+  <em>A local first hiring pipeline. Pipeline data stays in your browser; optional CV screening sends extracted CV text to Groq.</em>
 </p>
 
 <p align="center">
-  <img src="docs/candid-board.png" alt="The Candid board showing demo candidates across all six pipeline stages" width="860" />
+  <img src="docs/candid-board.png" alt="The Candid board with 12 fictional demo candidates across all six pipeline stages" width="860" />
 </p>
 
 ## Why Candid
@@ -73,6 +73,16 @@ Two keys hold everything, scoped to the origin you run Candid on:
 |-----|-------|
 | `hiring-tracker-candidates` | The candidate array |
 | `hiring-tracker-activity` | The activity log |
+
+CV PDFs are processed on the server and their extracted text is sent to Groq for structured extraction. This is the one optional feature that leaves the browser. `GROQ_API_KEY` must remain server-side. Missing fields are never inferred by Candid, and CV text is treated only as untrusted extraction data.
+
+Set the server key in `.env.local`:
+
+```bash
+GROQ_API_KEY=your_groq_api_key
+# Optional. Defaults to openai/gpt-oss-120b.
+GROQ_MODEL=openai/gpt-oss-120b
+```
 
 To start over, clear them and reload:
 
