@@ -38,11 +38,30 @@ export default function CVScreenModal({ onClose, onImported }: CVScreenModalProp
     Array.from(files).slice(0, 10).forEach((file) => form.append('files', file));
     try {
       const response = await fetch('/api/cv-screen', { method: 'POST', body: form });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'CV screening failed.');
+      const body = await response.text();
+      let payload: unknown;
+      try {
+        payload = JSON.parse(body);
+      } catch {
+        throw new Error(response.ok
+          ? 'The screening service returned an invalid response. Try again.'
+          : `CV screening failed (HTTP ${response.status}). Check the server logs and try again.`);
+      }
+      if (!payload || typeof payload !== 'object') {
+        throw new Error('The screening service returned an invalid response. Try again.');
+      }
+      const responseData = payload as { error?: unknown; results?: unknown };
+      if (!response.ok) {
+        throw new Error(typeof responseData.error === 'string'
+          ? responseData.error
+          : `CV screening failed (HTTP ${response.status}).`);
+      }
+      if (!Array.isArray(responseData.results) || !responseData.results.every(isCVResult)) {
+        throw new Error('The screening service returned incomplete results. Try again.');
+      }
       const seenEmails = new Set<string>();
       const seenPhones = new Set<string>();
-      const reviewed: CVResult[] = payload.results.map((result: CVResult) => {
+      const reviewed: CVResult[] = responseData.results.map((result) => {
         const duplicate = candidates.find((candidate) =>
           (result.email && candidate.email.toLowerCase() === result.email.toLowerCase()) ||
           (result.phone && candidate.phone.replace(/[^+\d]/g, '') === result.phone.replace(/[^+\d]/g, ''))
@@ -142,4 +161,20 @@ export default function CVScreenModal({ onClose, onImported }: CVScreenModalProp
       </div>
     </div>
   );
+}
+
+function isCVResult(value: unknown): value is CVResult {
+  if (!value || typeof value !== 'object') return false;
+  const result = value as Record<string, unknown>;
+  return typeof result.fileName === 'string' &&
+    typeof result.unreadable === 'boolean' &&
+    Array.isArray(result.missingFields) &&
+    result.missingFields.every((field) => typeof field === 'string') &&
+    typeof result.name === 'string' &&
+    typeof result.email === 'string' &&
+    typeof result.phone === 'string' &&
+    typeof result.role === 'string' &&
+    Array.isArray(result.skills) &&
+    result.skills.every((skill) => typeof skill === 'string') &&
+    (result.extractionError === undefined || typeof result.extractionError === 'string');
 }
